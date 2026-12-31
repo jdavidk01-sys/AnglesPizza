@@ -12,7 +12,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
 
-        <h2>Pedidos Activos</h2>
+        <h2>Pedidos de hoy</h2>
 
         <div class="d-flex ms-auto align-items-center gap-2">
             <span class="badge bg-primary fs-6">
@@ -45,11 +45,23 @@
     }
     else
     {
-        <div class="row">
-
-            @foreach (var order in Model)
+        <div class="row g-3">
+            @foreach (var statusGroup in new[] {
+                new { Status = AngelesPizza.Enums.OrderStatus.Creado, Title = "Pendientes", Class = "border-secondary" },
+                new { Status = AngelesPizza.Enums.OrderStatus.Preparando, Title = "Preparando", Class = "border-primary" },
+                new { Status = AngelesPizza.Enums.OrderStatus.Listo, Title = "Listos", Class = "border-success" }
+            })
             {
-                <div class="col-lg-4 mb-4">
+                <div class="col-lg-4">
+                    <div class="card h-100 @statusGroup.Class">
+                        <div class="card-header fw-bold d-flex justify-content-between">
+                            <span>@statusGroup.Title</span>
+                            <span class="badge bg-light text-dark">@Model.Count(o => o.Status == statusGroup.Status || (statusGroup.Status == AngelesPizza.Enums.OrderStatus.Creado && o.Status == AngelesPizza.Enums.OrderStatus.Fila))</span>
+                        </div>
+                        <div class="card-body">
+                @foreach (var order in Model.Where(o => o.Status == statusGroup.Status || (statusGroup.Status == AngelesPizza.Enums.OrderStatus.Creado && o.Status == AngelesPizza.Enums.OrderStatus.Fila)))
+                {
+                <div class="mb-3">
 
                     <div class="card shadow-sm h-100">
 
@@ -62,7 +74,7 @@
                                 </strong>
 
                                 <span class="badge @getStatusClass(order.Status) fs-6">
-                                    @order.Status
+                                    @(order.Status == AngelesPizza.Enums.OrderStatus.Creado || order.Status == AngelesPizza.Enums.OrderStatus.Fila ? "Pendiente" : order.Status.ToString())
                                 </span>
 
                             </div>
@@ -156,24 +168,13 @@
 
                                 </a>
 
-                                @if (order.Status == AngelesPizza.Enums.OrderStatus.Creado)
+                                @if (order.Status == AngelesPizza.Enums.OrderStatus.Creado || order.Status == AngelesPizza.Enums.OrderStatus.Fila)
                                 {
-                                    <button class="btn btn-outline-warning btnStatus w-50"
-                                            data-id="@order.Id"
-                                            data-status="Fila">
-
-                                        Confirmar Pedido
-
-                                    </button>
-                                }
-
-                                @if (order.Status == AngelesPizza.Enums.OrderStatus.Fila)
-                                {
-                                    <button class="btn btn-warning btnStatus w-50"
+                                    <button class="btn btn-warning btnStatus w-100"
                                             data-id="@order.Id"
                                             data-status="Preparando">
 
-                                        Preparar
+                                        Preparar pedido
 
                                     </button>
                                 }
@@ -206,6 +207,10 @@
 
                     </div>
 
+                </div>
+                }
+                        </div>
+                    </div>
                 </div>
             }
 
@@ -249,7 +254,7 @@
 
         updateOrderTimes();
 
-        setInterval(updateOrderTimes, 1000);
+        setInterval(updateOrderTimes, 30000);
 
         $(document).on("click", ".btnStatus", function () {
 

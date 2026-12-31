@@ -33,9 +33,58 @@
 
     .product-img {
         display: block;
+    }
+
+    .quick-type-btn {
+        min-height: 58px;
+        font-size: 1.05rem;
+    }
+
+    .category-btn {
+        min-height: 80px;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .back-category-btn {
+        min-height: 130px;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .product-btn {
+        min-height: 170px;
+        height: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .product-btn img {
         width: 100%;
         height: 120px;
         object-fit: cover;
+    }
+    .product-name {
+        display: block;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .pos-summary {
+        position: sticky;
+        top: 1rem;
     }
 </style>
 
@@ -58,14 +107,52 @@
 
                 <div class="card-body">
 
-                    <div class="mb-3">
+                    <div id="categoriesSection" class="mb-3">
+                        <label class="form-label fw-bold">Selecciona una categoría</label>
+                        <div class="row g-2">
+                            @foreach (var category in ViewBag.Categories)
+                            {
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-secondary w-100 category-btn" data-id="@category.Id">
+                                        @category.Name
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
 
-                        <label class="form-label">Tipo de Pedido</label>
+                    <div id="productsSection" class="mb-3" style="display: none;">
+                        <h5 class="mb-2">Productos</h5>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <button type="button" id="btnBackToCategories" class="btn btn-outline-secondary w-100 back-category-btn">
+                                    ← Volver a categorías
+                                </button>
+                            </div>
+                            <div class="col-md-9">
+                                <div id="products" class="row g-2"></div>
+                            </div>
+                        </div>
+                    </div>
 
-                        <select id="OrderType" name="OrderType" class="form-select" asp-items="ViewBag.OrderTypes">
+                    <hr />
+
+                    <div id="orderTypeSection" class="mb-3">
+                        <label class="form-label fw-bold">¿Qué tipo de pedido es?</label>
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <button type="button" class="btn btn-outline-danger w-100 quick-type-btn" data-value="1">Mesa</button>
+                            </div>
+                            <div class="col-4">
+                                <button type="button" class="btn btn-outline-danger w-100 quick-type-btn" data-value="2">Domicilio</button>
+                            </div>
+                            <div class="col-4">
+                                <button type="button" class="btn btn-outline-danger w-100 quick-type-btn" data-value="3">Llevar</button>
+                            </div>
+                        </div>
+                        <select id="OrderType" name="OrderType" class="visually-hidden" asp-items="ViewBag.OrderTypes">
                             <option value=""></option>
                         </select>
-
                     </div>
 
                     <div class="mb-3" id="tableContainer" style="display: none;">
@@ -96,7 +183,7 @@
 
                     </div>
 
-                    <div class="card shadow-sm mb-3">
+                    <div class="card shadow-sm mb-3" id="customerContainer" style="display: none;">
 
                         <div class="card-header py-2 text-muted small fw-bold">
                             Cliente
@@ -152,6 +239,7 @@
                         </div>
                     </div>
 
+<<<<<<< HEAD
                     <hr />
 
                     <h5>Categorías</h5>
@@ -178,6 +266,8 @@
                     <div id="products" class="row g-2">
                     </div>
 
+=======
+>>>>>>> master
                 </div>
 
             </div>
@@ -187,7 +277,7 @@
         <!-- PANEL DERECHO -->
         <div class="col-md-4 mt-3 mt-md-0">
 
-            <div class="card shadow-sm">
+            <div class="card shadow-sm pos-summary">
 
                 <div class="card-header">
                     <strong>Pedido Actual</strong>
@@ -458,6 +548,12 @@
 
         $(function () {
 
+            $(".quick-type-btn").click(function () {
+                $("#OrderType").val($(this).data("value")).trigger("change");
+                $(".quick-type-btn").removeClass("active");
+                $(this).addClass("active");
+            });
+
             $(".category-btn").click(function () {
 
                 let categoryId = $(this).data("id");
@@ -470,6 +566,10 @@
                                 Cargando productos...
                             </div>
                         `);
+
+                $("#categoriesSection").hide();
+                $("#productsSection").show();
+                $("#orderTypeSection").show();
 
                 $.get("/Order/GetProducts", { categoryId: categoryId }, function (products) {
 
@@ -524,6 +624,12 @@
 
             });
 
+        });
+
+        $("#btnBackToCategories").click(function () {
+            $("#productsSection").hide();
+            $("#categoriesSection").show();
+            $("#products").empty();
         });
 
         $(document).on("click", ".product-btn", function () {
@@ -794,6 +900,7 @@
 
             $("#tableContainer").hide();
             $("#deliveryCostContainer").hide();
+            $("#customerContainer").hide();
 
             $("#RestaurantTableId").val("");
             $("#DeliveryCost").val(0);
@@ -802,10 +909,11 @@
             if (orderType === "2") {
 
                 $("#deliveryCostContainer").show();
+                $("#customerContainer").show();
 
             }
-            // Mesa
-            else if (orderType !== "") {
+            // Mesa = 1
+            else if (orderType === "1") {
 
                 $("#tableContainer").show();
 
