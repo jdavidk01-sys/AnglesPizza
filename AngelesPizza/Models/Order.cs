@@ -18,6 +18,10 @@ namespace AngelesPizza.Models
         [Display(Name = "Tipo de Pedido")]
         public OrderType OrderType { get; set; }
 
+        [StringLength(30)]
+        [Display(Name = "Origen")]
+        public string? Origin { get; set; }
+
         [Display(Name = "Estado")]
         public OrderStatus Status { get; set; } = OrderStatus.Creado;
 

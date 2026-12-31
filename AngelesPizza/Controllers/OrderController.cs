@@ -249,6 +249,7 @@ public class OrderController : Controller
             OrderNumber = await _context.Orders.CountAsync() + 1,
             CreatedAt = DateTime.UtcNow,
             OrderType = orderType,
+            Origin = "POS",
             CustomerId = customerId,
             RestaurantTableId = restaurantTableId,
             Status = OrderStatus.Creado,

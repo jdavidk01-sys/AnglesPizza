@@ -51,10 +51,17 @@ namespace AngelesPizza.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Category model)
+        public async Task<IActionResult> Create(Category model, IFormFile? ImageFile)
         {
             if (!ModelState.IsValid)
                 return View(model);
+
+            if (ImageFile != null && ImageFile.Length > 0)
+            {
+                using var ms = new MemoryStream();
+                await ImageFile.CopyToAsync(ms);
+                model.ImageData = ms.ToArray();
+            }
 
             _context.Categories.Add(model);
             await _context.SaveChangesAsync();
@@ -79,17 +86,47 @@ namespace AngelesPizza.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Category model)
+        public async Task<IActionResult> Edit(Category model, IFormFile? ImageFile)
         {
             if (!ModelState.IsValid)
+            {
+                model.ImageData = await _context.Categories
+                    .Where(c => c.Id == model.Id)
+                    .Select(c => c.ImageData)
+                    .FirstOrDefaultAsync();
                 return View(model);
+            }
 
-            _context.Categories.Update(model);
+            var category = await _context.Categories.FindAsync(model.Id);
+            if (category == null)
+                return NotFound();
+
+            category.Name = model.Name;
+            category.Description = model.Description;
+            category.IsActive = model.IsActive;
+
+            if (ImageFile != null && ImageFile.Length > 0)
+            {
+                using var ms = new MemoryStream();
+                await ImageFile.CopyToAsync(ms);
+                category.ImageData = ms.ToArray();
+            }
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "La categoría fue actualizada correctamente.";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> GetImage(int id)
+        {
+            var category = await _context.Categories.FindAsync(id);
+
+            if (category == null || category.ImageData == null)
+                return NotFound();
+
+            return File(category.ImageData, "image/jpeg");
         }
     }
 }

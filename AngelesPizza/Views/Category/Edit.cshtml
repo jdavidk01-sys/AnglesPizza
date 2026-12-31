@@ -23,7 +23,7 @@
 
         <div class="card-body">
 
-            <form asp-action="Edit" method="post">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
 
                 <input asp-for="Id" type="hidden" />
 
@@ -57,6 +57,19 @@
                           class="text-danger">
                     </span>
 
+                </div>
+
+                <div class="mb-3">
+                    <label for="ImageFile" class="form-label">Imagen</label>
+                    <input type="file" id="ImageFile" name="ImageFile" class="form-control" accept="image/*" />
+                    @if (Model.ImageData != null)
+                    {
+                        <img id="imagePreview" src="@Url.Action("GetImage", new { id = Model.Id })" class="img-thumbnail mt-2" alt="Imagen actual de categoría" style="max-height: 220px;" />
+                    }
+                    else
+                    {
+                        <img id="imagePreview" class="img-thumbnail mt-2 d-none" alt="Vista previa de categoría" style="max-height: 220px;" />
+                    }
                 </div>
 
                 <div class="form-check form-switch mb-4">
@@ -104,5 +117,17 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        document.getElementById("ImageFile").addEventListener("change", function () {
+            const preview = document.getElementById("imagePreview");
+            const file = this.files[0];
+            if (!file) {
+                return;
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove("d-none");
+        });
+    </script>
 
 }

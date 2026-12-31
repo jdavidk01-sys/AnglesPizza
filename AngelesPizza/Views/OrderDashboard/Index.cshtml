@@ -79,6 +79,11 @@
 
                             </div>
 
+                            @if (!string.IsNullOrWhiteSpace(order.Origin))
+                            {
+                                <span class="badge bg-info text-dark mt-2">@order.Origin</span>
+                            }
+
                             <small class="text-muted">
 
                                 @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
@@ -100,6 +105,18 @@
                                 <div>
                                     <strong>Cliente:</strong> @order.Customer.Name
                                 </div>
+                                @if (!string.IsNullOrWhiteSpace(order.Customer.Phone))
+                                {
+                                    <div><strong>Teléfono:</strong> @order.Customer.Phone</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(order.Customer.Address))
+                                {
+                                    <div><strong>Dirección:</strong> @order.Customer.Address</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(order.Customer.Reference))
+                                {
+                                    <div><strong>Referencia:</strong> @order.Customer.Reference</div>
+                                }
                             }
 
                             <div>

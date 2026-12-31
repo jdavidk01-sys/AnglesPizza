@@ -20,6 +20,9 @@ namespace AngelesPizza.Models
         [Display(Name = "Activa")]
         public bool IsActive { get; set; } = true;
 
+        [Display(Name = "Imagen")]
+        public byte[]? ImageData { get; set; }
+
         // Navegación
         [ValidateNever]
         public ICollection<Product> Products { get; set; } = new List<Product>();

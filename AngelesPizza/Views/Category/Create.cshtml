@@ -23,7 +23,7 @@
 
         <div class="card-body">
 
-            <form asp-action="Create" method="post">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
 
                 <div asp-validation-summary="ModelOnly"
                      class="text-danger mb-3">
@@ -56,6 +56,12 @@
                           class="text-danger">
                     </span>
 
+                </div>
+
+                <div class="mb-3">
+                    <label for="ImageFile" class="form-label">Imagen</label>
+                    <input type="file" id="ImageFile" name="ImageFile" class="form-control" accept="image/*" />
+                    <img id="imagePreview" class="img-thumbnail mt-2 d-none" alt="Vista previa de categoría" style="max-height: 220px;" />
                 </div>
 
                 <div class="form-check form-switch mb-4">
@@ -104,5 +110,19 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        document.getElementById("ImageFile").addEventListener("change", function () {
+            const preview = document.getElementById("imagePreview");
+            const file = this.files[0];
+            if (!file) {
+                preview.classList.add("d-none");
+                preview.removeAttribute("src");
+                return;
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove("d-none");
+        });
+    </script>
 
 }

@@ -1,0 +1,405 @@
+@model IEnumerable<AngelesPizza.Models.Category>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Autopedido";
+    var registerOpen = (bool)ViewBag.RegisterOpen;
+    var tables = (IEnumerable<AngelesPizza.Models.RestaurantTable>)ViewBag.Tables;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Ángeles Pizza</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+    <style>
+        body { background: #f8f9fa; }
+        .menu-header { background: linear-gradient(135deg, #dc2626, #ea580c); color: white; }
+        .category-card { cursor: pointer; min-height: 100%; }
+        .category-image { width: 100%; height: 110px; object-fit: cover; }
+        .product-card { height: 100%; }
+        .product-image { width: 100%; height: 145px; object-fit: cover; }
+        .cart-panel { position: sticky; top: 1rem; }
+        @@media (max-width: 575.98px) {
+            .category-image { height: 85px; }
+            .product-image { height: 115px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="menu-header py-4 mb-4 shadow-sm">
+        <div class="container">
+            <div class="d-flex align-items-center gap-3">
+                <img src="~/images/logo.png" alt="Ángeles Pizza" class="rounded-circle bg-white p-1" style="width:64px;height:64px;object-fit:cover;" />
+                <div>
+                    <h1 class="h3 mb-1">Ángeles Pizza</h1>
+                    <p class="mb-0">Haz tu pedido en línea</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container pb-5">
+        @if (!registerOpen)
+        {
+            <div class="alert alert-info text-center py-4 shadow-sm">
+                <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+                <h2 class="h5">En este momento no recibimos pedidos en línea</h2>
+                <p class="mb-0">La caja está cerrada. Vuelve a intentarlo más tarde, con gusto te atenderemos.</p>
+            </div>
+        }
+        else
+        {
+            @if ((bool)ViewBag.InvalidTableId)
+            {
+                <div class="alert alert-warning">No encontramos esa mesa. Puedes elegir una mesa disponible al confirmar.</div>
+            }
+            <div id="pageAlert" class="alert d-none" role="alert"></div>
+            <div class="row g-4">
+                <section class="col-12 col-lg-8">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white fw-bold">Elige una categoría</div>
+                        <div class="card-body">
+                            @if (Model.Any())
+                            {
+                                <div class="row row-cols-2 row-cols-sm-3 g-3" id="categories">
+                                    @foreach (var category in Model)
+                                    {
+                                        <div class="col">
+                                            <button type="button" class="card category-card text-start w-100 p-0 overflow-hidden" data-category-id="@category.Id">
+                                                <img class="category-image" src="@Url.Action("GetCategoryImage", "SelfOrder", new { id = category.Id })" alt="@category.Name" />
+                                                <span class="card-body p-2 fw-semibold">@category.Name</span>
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No hay productos disponibles en este momento.</p>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                            <strong id="productsHeading">Productos</strong>
+                            <button type="button" id="backToCategories" class="btn btn-sm btn-outline-secondary d-none">Categorías</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="products" class="row row-cols-2 row-cols-md-3 g-3">
+                                <div class="col-12 text-muted">Selecciona una categoría para ver sus productos.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="col-12 col-lg-4">
+                    <div class="card shadow-sm cart-panel mb-4">
+                        <div class="card-header bg-white fw-bold d-flex justify-content-between">
+                            <span>Tu pedido</span>
+                            <span class="badge text-bg-danger" id="cartCount">0</span>
+                        </div>
+                        <div class="card-body">
+                            <div id="cartItems" class="text-muted small">Tu carrito está vacío.</div>
+                            <hr />
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span>Total estimado</span>
+                                <span id="cartTotal">$0</span>
+                            </div>
+                            <small class="text-muted">El total se verifica con los precios vigentes al confirmar.</small>
+                        </div>
+                    </div>
+
+                    <form id="checkoutForm" class="card shadow-sm">
+                        @Html.AntiForgeryToken()
+                        <div class="card-header bg-white fw-bold">Datos para recibir tu pedido</div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="OrderType" class="form-label">¿Cómo lo recibes?</label>
+                                <select id="OrderType" name="OrderType" class="form-select" required>
+                                    <option value="1" selected="@((bool)ViewBag.IsTableOrder ? "selected" : null)">En mesa</option>
+                                    <option value="2">A domicilio</option>
+                                    <option value="3" selected="@(!(bool)ViewBag.IsTableOrder ? "selected" : null)">Para llevar</option>
+                                </select>
+                            </div>
+                            <div class="mb-3" id="tableField">
+                                <label for="TableId" class="form-label">Mesa</label>
+                                <select id="TableId" name="TableId" class="form-select">
+                                    <option value="">Selecciona una mesa</option>
+                                    @foreach (var table in tables)
+                                    {
+                                        <option value="@table.Id" selected="@(ViewBag.TableId == table.Id ? "selected" : null)">@table.Name</option>
+                                    }
+                                </select>
+                                @if (ViewBag.TableName != null)
+                                {
+                                    <div class="form-text">Pedido para la mesa @ViewBag.TableName.</div>
+                                }
+                            </div>
+                            <div class="mb-3">
+                                <label for="CustomerName" class="form-label">Nombre</label>
+                                <input id="CustomerName" name="CustomerName" class="form-control" maxlength="150" autocomplete="name" required />
+                            </div>
+                            <div class="mb-3">
+                                <label for="CustomerPhone" class="form-label">Teléfono (10 dígitos)</label>
+                                <input id="CustomerPhone" name="CustomerPhone" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required />
+                            </div>
+                            <div class="mb-3" id="addressField">
+                                <label for="Address" class="form-label">Dirección</label>
+                                <textarea id="Address" name="Address" class="form-control" maxlength="250" rows="2" autocomplete="street-address"></textarea>
+                            </div>
+                            <div class="mb-3" id="referenceField">
+                                <label for="Reference" class="form-label">Referencia (opcional)</label>
+                                <textarea id="Reference" name="Reference" class="form-control" maxlength="250" rows="2"></textarea>
+                            </div>
+                            <button type="submit" id="confirmOrder" class="btn btn-danger btn-lg w-100">
+                                <i class="bi bi-check-circle me-1"></i> Confirmar pedido
+                            </button>
+                            <p class="form-text mt-2 mb-0">No se realiza ningún cobro en línea. El equipo confirmará tu pedido.</p>
+                        </div>
+                    </form>
+                </aside>
+            </div>
+        }
+    </main>
+
+    @if (registerOpen)
+    {
+        <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="modalProductName">Producto</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modalProductDescription" class="text-muted"></p>
+                        <div class="d-flex justify-content-between fw-bold mb-3">
+                            <span>Precio base</span>
+                            <span id="modalProductPrice"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalQuantity" class="form-label">Cantidad</label>
+                            <input id="modalQuantity" type="number" class="form-control" min="1" max="100" value="1" />
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-label fw-semibold">Adicionales / sabores</div>
+                            <div id="modifierList" class="small text-muted">Cargando adicionales...</div>
+                        </div>
+                        <div>
+                            <label for="modalNotes" class="form-label">Observaciones (opcional)</label>
+                            <textarea id="modalNotes" class="form-control" rows="2" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" id="addToCart" class="btn btn-danger">Agregar al pedido</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    @if (registerOpen)
+    {
+        <script>
+            const orderUrls = {
+                products: '@Url.Action("GetProducts", "SelfOrder")',
+                modifiers: '@Url.Action("GetProductModifiers", "SelfOrder")',
+                productImage: '@Url.Action("GetProductImage", "SelfOrder")',
+                add: '@Url.Action("AddToCart", "SelfOrder")',
+                cart: '@Url.Action("GetCart", "SelfOrder")',
+                remove: '@Url.Action("RemoveFromCart", "SelfOrder")',
+                confirm: '@Url.Action("Confirm", "SelfOrder")'
+            };
+            const antiForgeryToken = document.querySelector('#checkoutForm input[name="__RequestVerificationToken"]').value;
+            let selectedProductId = null;
+            const productModal = new bootstrap.Modal(document.getElementById('productModal'));
+
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, character => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[character]));
+            }
+
+            function showAlert(message, type = 'danger') {
+                const alert = document.getElementById('pageAlert');
+                alert.className = `alert alert-${type}`;
+                alert.textContent = message;
+                alert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function formatMoney(value) {
+                return '$' + Number(value || 0).toLocaleString('es-CO');
+            }
+
+            function handleRequestError(xhr) {
+                const message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'No se pudo completar la solicitud. Inténtalo nuevamente.';
+                showAlert(message);
+            }
+
+            $('.category-card').on('click', function () {
+                const categoryId = $(this).data('category-id');
+                const categoryName = $(this).find('.card-body').text().trim();
+                const $products = $('#products');
+                $('#productsHeading').text(categoryName);
+                $('#backToCategories').removeClass('d-none');
+                $products.html('<div class="col-12 text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Cargando productos...</div>');
+
+                $.get(orderUrls.products, { categoryId: categoryId })
+                    .done(function (products) {
+                        if (!products.length) {
+                            $products.html('<div class="col-12 text-muted">No hay productos disponibles en esta categoría.</div>');
+                            return;
+                        }
+
+                        const imagePromises = products.map(product => new Promise(resolve => {
+                            const image = new Image();
+                            const source = product.hasImage ? `${orderUrls.productImage}/${product.id}` : '/images/no-image.png';
+                            image.onload = () => resolve({ id: product.id, source: source });
+                            image.onerror = () => resolve({ id: product.id, source: '/images/no-image.png' });
+                            image.src = source;
+                        }));
+
+                        Promise.all(imagePromises).then(loadedImages => {
+                            const imagesById = new Map(loadedImages.map(image => [image.id, image.source]));
+                            let html = '';
+                            products.forEach(product => {
+                                html += `<div class="col"><button type="button" class="card product-card btn p-0 text-start overflow-hidden" data-product-id="${product.id}">
+                                    <img class="product-image" src="${imagesById.get(product.id)}" alt="${escapeHtml(product.name)}" />
+                                    <span class="card-body p-2 w-100"><strong class="d-block">${escapeHtml(product.name)}</strong>
+                                    <small class="text-muted d-block">${escapeHtml(product.description || '')}</small>
+                                    <span class="fw-bold text-danger">${formatMoney(product.price)}</span></span>
+                                </button></div>`;
+                            });
+                            $products.html(html);
+                        });
+                    })
+                    .fail(handleRequestError);
+            });
+
+            $('#backToCategories').on('click', function () {
+                $('#products').html('<div class="col-12 text-muted">Selecciona una categoría para ver sus productos.</div>');
+                $('#productsHeading').text('Productos');
+                $(this).addClass('d-none');
+            });
+
+            $(document).on('click', '.product-card', function () {
+                selectedProductId = Number($(this).data('product-id'));
+                const name = $(this).find('strong').text();
+                const price = $(this).find('.fw-bold').text();
+                const description = $(this).find('small').text();
+                $('#modalProductName').text(name);
+                $('#modalProductPrice').text(price);
+                $('#modalProductDescription').text(description);
+                $('#modalQuantity').val(1);
+                $('#modalNotes').val('');
+                $('#modifierList').html('<div class="text-center py-2"><span class="spinner-border spinner-border-sm me-2"></span>Cargando adicionales...</div>');
+                productModal.show();
+
+                $.get(orderUrls.modifiers, { productId: selectedProductId })
+                    .done(function (modifiers) {
+                        if (!modifiers.length) {
+                            $('#modifierList').html('<span class="text-muted">Este producto no tiene adicionales disponibles.</span>');
+                            return;
+                        }
+                        let html = '';
+                        modifiers.forEach(modifier => {
+                            html += `<label class="form-check d-flex justify-content-between gap-2">
+                                <span><input class="form-check-input modifier-check me-2" type="checkbox" value="${modifier.id}" />${escapeHtml(modifier.name)}</span>
+                                <span class="text-muted">${modifier.extraCost > 0 ? '+' + formatMoney(modifier.extraCost) : 'Incluido'}</span>
+                            </label>`;
+                        });
+                        $('#modifierList').html(html);
+                    })
+                    .fail(handleRequestError);
+            });
+
+            $('#addToCart').on('click', function () {
+                const modifierIds = $('.modifier-check:checked').map(function () { return Number(this.value); }).get();
+                $.post(orderUrls.add, {
+                    __RequestVerificationToken: antiForgeryToken,
+                    productId: selectedProductId,
+                    quantity: $('#modalQuantity').val(),
+                    notes: $('#modalNotes').val(),
+                    modifierIds: modifierIds
+                }).done(function () {
+                    productModal.hide();
+                    loadCart();
+                }).fail(handleRequestError);
+            });
+
+            function loadCart() {
+                $.get(orderUrls.cart).done(function (items) {
+                    let html = '';
+                    let total = 0;
+                    let count = 0;
+                    items.forEach((item, index) => {
+                        const itemTotal = (item.price + item.extraCost) * item.quantity;
+                        total += itemTotal;
+                        count += item.quantity;
+                        const modifiers = (item.modifierNames || []).map(escapeHtml).join(', ');
+                        html += `<div class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between gap-2"><strong>${escapeHtml(item.productName)} × ${item.quantity}</strong>
+                            <button type="button" class="btn btn-sm btn-link text-danger remove-item" data-index="${index}" aria-label="Quitar producto"><i class="bi bi-trash"></i></button></div>
+                            ${modifiers ? `<div class="small text-muted">${modifiers}</div>` : ''}
+                            ${item.notes ? `<div class="small">${escapeHtml(item.notes)}</div>` : ''}
+                            <div class="small text-end">${formatMoney(itemTotal)}</div>
+                        </div>`;
+                    });
+                    $('#cartItems').html(html || '<div class="text-muted small">Tu carrito está vacío.</div>');
+                    $('#cartCount').text(count);
+                    $('#cartTotal').text(formatMoney(total));
+                }).fail(handleRequestError);
+            }
+
+            $(document).on('click', '.remove-item', function () {
+                $.post(orderUrls.remove, {
+                    __RequestVerificationToken: antiForgeryToken,
+                    index: $(this).data('index')
+                }).done(loadCart).fail(handleRequestError);
+            });
+
+            function updateOrderFields() {
+                const type = Number($('#OrderType').val());
+                $('#tableField').toggle(type === 1);
+                $('#addressField, #referenceField').toggle(type === 2);
+                $('#TableId').prop('required', type === 1);
+                $('#Address').prop('required', type === 2);
+            }
+
+            $('#OrderType').on('change', updateOrderFields);
+            updateOrderFields();
+
+            $('#checkoutForm').on('submit', function (event) {
+                event.preventDefault();
+                const button = $('#confirmOrder');
+                button.prop('disabled', true);
+                $.post(orderUrls.confirm, $(this).serialize())
+                    .done(function (response) {
+                        if (!response.ok) {
+                            showAlert(response.message || 'No se pudo confirmar el pedido.');
+                            return;
+                        }
+                        showAlert(`¡Gracias! Recibimos tu pedido #${response.orderNumber}. Nuestro equipo lo revisará y te contactará.`, 'success');
+                        loadCart();
+                        $('#checkoutForm')[0].reset();
+                        updateOrderFields();
+                    })
+                    .fail(handleRequestError)
+                    .always(function () { button.prop('disabled', false); });
+            });
+
+            loadCart();
+        </script>
+    }
+</body>
+</html>
