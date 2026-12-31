@@ -53,13 +53,13 @@
     }
 
     .back-category-btn {
-        min-height: 130px;
+        min-height: auto;
         height: auto;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        font-weight: 600;
+        padding: 0.375rem 0.75rem;
         white-space: normal;
         overflow-wrap: anywhere;
     }
@@ -79,7 +79,11 @@
     .product-name {
         display: block;
         line-height: 1.25;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
         overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     .pos-summary {
@@ -108,12 +112,12 @@
                 <div class="card-body">
 
                     <div id="categoriesSection" class="mb-3">
-                        <label class="form-label fw-bold">Selecciona una categoría</label>
+                        <label class="form-label fw-bold">Categorías</label>
                         <div class="row g-2">
                             @foreach (var category in ViewBag.Categories)
                             {
                                 <div class="col-md-4">
-                                    <button type="button" class="btn btn-outline-secondary w-100 category-btn" data-id="@category.Id">
+                                    <button type="button" class="btn btn-outline-success w-100 category-btn" data-id="@category.Id">
                                         @category.Name
                                     </button>
                                 </div>
@@ -122,23 +126,19 @@
                     </div>
 
                     <div id="productsSection" class="mb-3" style="display: none;">
-                        <h5 class="mb-2">Productos</h5>
-                        <div class="row g-2">
-                            <div class="col-md-3">
-                                <button type="button" id="btnBackToCategories" class="btn btn-outline-secondary w-100 back-category-btn">
-                                    ← Volver a categorías
-                                </button>
-                            </div>
-                            <div class="col-md-9">
-                                <div id="products" class="row g-2"></div>
-                            </div>
+                        <div class="mb-2">
+                            <button type="button" id="btnBackToCategories" class="btn btn-success back-category-btn">
+                                ← Volver a categorías
+                            </button>
                         </div>
+                        <h5 class="mb-2">Productos</h5>
+                        <div id="products" class="row g-2"></div>
                     </div>
 
                     <hr />
 
                     <div id="orderTypeSection" class="mb-3">
-                        <label class="form-label fw-bold">¿Qué tipo de pedido es?</label>
+                        <label class="form-label fw-bold">Tipo de pedido</label>
                         <div class="row g-2">
                             <div class="col-4">
                                 <button type="button" class="btn btn-outline-danger w-100 quick-type-btn" data-value="1">Mesa</button>
@@ -239,35 +239,6 @@
                         </div>
                     </div>
 
-<<<<<<< HEAD
-                    <hr />
-
-                    <h5>Categorías</h5>
-
-                    <div class="row g-2">
-
-                        @foreach (var category in ViewBag.Categories)
-                        {
-                            <div class="col-6 col-sm-4 col-md-4">
-
-                                <button type="button" class="btn btn-secondary w-100 category-btn text-truncate" data-id="@category.Id">
-                                    @category.Name
-                                </button>
-
-                            </div>
-                        }
-
-                    </div>
-
-                    <hr />
-
-                    <h5>Productos</h5>
-
-                    <div id="products" class="row g-2">
-                    </div>
-
-=======
->>>>>>> master
                 </div>
 
             </div>
@@ -608,7 +579,7 @@
                                                     data-name="${p.name}">
                                                 <img src="${imageSrc}"
                                                      class="img-fluid rounded mb-2 product-img" />
-                                                <div class="text-truncate"><strong>${p.name}</strong></div>
+                                                <div class="product-name"><strong>${p.name}</strong></div>
                                                 <small>$${p.price.toLocaleString()}</small>
                                             </button>
                                         </div>`;
